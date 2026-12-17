@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { ProjectState } from '../types';
 import { Copy, Check, ExternalLink, Sparkles, Download } from 'lucide-react';
 
@@ -19,20 +19,21 @@ export default function ColabExportPanel({ project, includeAudio, onBack }: Prop
     const adjustments = JSON.stringify(project.adjustments);
 
     return `# ==============================================================================
-# 🚀 THUMBNAIL BOOSTER - PIPELINE COLAB (BLINDADO: PIL + UPLOAD DE IMAGENS + ÁUDIO)
+# 🚀 THUMBNAIL BOOSTER - PIPELINE COLAB (BLINDADO: PIL + EMOJIS + UPLOAD + ÁUDIO)
 # ==============================================================================
 
 import os
 import subprocess
 from google.colab import files
 
-print("⚡ [1/5] Instalando dependências (OpenCV, Pillow, Numpy)...")
-get_ipython().system('pip install -q opencv-python numpy Pillow')
-get_ipython().system('apt-get install -y ffmpeg')
+print("⚡ [1/5] Instalando dependências (OpenCV, Pillow, Numpy, Pilmoji)...")
+get_ipython().system('pip install -q opencv-python numpy Pillow pilmoji')
+get_ipython().system('apt-get install -y -qq ffmpeg fonts-noto-color-emoji')
 
 import cv2
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageFont
+from pilmoji import Pilmoji
 
 EDITS_DATA = ${editsJson}
 ADJUSTMENTS = ${adjustments}
@@ -59,7 +60,7 @@ if image_edits:
     for filename in uploaded_imgs.keys():
         print(f"✅ Imagem carregada: {filename}")
 
-print("🎬 [2/5] Processando vídeo com PIL (Suporte a acentos e contornos)...")
+print("🎬 [2/5] Processando vídeo com PIL + Pilmoji (Suporte a acentos, emojis e contornos)...")
 cap = cv2.VideoCapture(input_file)
 width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
 height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
@@ -96,59 +97,59 @@ while cap.isOpened():
     active_edits = [e for e in EDITS_DATA if current_time >= e['startTime'] and current_time <= e['endTime']]
     
     if active_edits:
-        # Converte o frame do OpenCV (BGR) para PIL (RGB) para desenhar textos e imagens perfeitamente
+        # Converte o frame do OpenCV (BGR) para PIL (RGB) para desenhar textos, emojis e imagens
         frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         pil_img = Image.fromarray(frame_rgb)
-        draw = ImageDraw.Draw(pil_img)
 
-        for edit in active_edits:
-            if edit['type'] == 'text':
-                text = edit.get('content', '')
-                x = float(edit['x'])
-                y = float(edit['y'])
-                style = edit.get('style', {})
-                font_size = int(style.get('fontSize', 48))
-                
-                # Cores
-                color_hex = style.get('color', '#ffffff').strip('#')
-                text_color = tuple(int(color_hex[i:i+2], 16) for i in (0, 2, 4)) if len(color_hex) == 6 else (255, 255, 255)
-                
-                border_hex = style.get('borderColor', '#000000').strip('#')
-                border_color = tuple(int(border_hex[i:i+2], 16) for i in (0, 2, 4)) if len(border_hex) == 6 else (0, 0, 0)
-                border_width = int(style.get('borderWidth', 2))
-
-                try:
-                    font = ImageFont.truetype(font_path, font_size) if font_path and os.path.exists(font_path) else ImageFont.load_default()
-                except:
-                    font = ImageFont.load_default()
-
-                # Desenha o contorno (stroke simulado com offset) e o texto principal (suporta acentos perfeitamente)
-                if border_width > 0:
-                    for adj_x in range(-border_width, border_width + 1):
-                        for adj_y in range(-border_width, border_width + 1):
-                            if adj_x != 0 or adj_y != 0:
-                                draw.text((x + adj_x, y + adj_y), text, font=font, fill=border_color)
-                
-                draw.text((x, y), text, font=font, fill=text_color)
-
-            elif edit['type'] == 'image':
-                # Procura as imagens carregadas e mapeia pelo índice correto da edição de imagem
-                uploaded_files = list(uploaded_imgs.keys()) if 'uploaded_imgs' in locals() and uploaded_imgs else []
-                if uploaded_files:
-                    image_edits_list = [e for e in EDITS_DATA if e.get('type') == 'image']
-                    img_idx = image_edits_list.index(edit) if edit in image_edits_list else 0
-                    img_filename = uploaded_files[img_idx] if img_idx < len(uploaded_files) else uploaded_files[0]
+        with Pilmoji(pil_img) as pilmoji:
+            for edit in active_edits:
+                if edit['type'] == 'text':
+                    text = edit.get('content', '')
+                    x = float(edit['x'])
+                    y = float(edit['y'])
+                    style = edit.get('style', {})
+                    font_size = int(style.get('fontSize', 48))
                     
+                    # Cores
+                    color_hex = style.get('color', '#ffffff').strip('#')
+                    text_color = tuple(int(color_hex[i:i+2], 16) for i in (0, 2, 4)) if len(color_hex) == 6 else (255, 255, 255)
+                    
+                    border_hex = style.get('borderColor', '#000000').strip('#')
+                    border_color = tuple(int(border_hex[i:i+2], 16) for i in (0, 2, 4)) if len(border_hex) == 6 else (0, 0, 0)
+                    border_width = int(style.get('borderWidth', 2))
+
                     try:
-                        overlay = Image.open(img_filename).convert("RGBA")
-                        iw = int(edit.get('width', 200))
-                        ih = int(edit.get('height', 200))
-                        overlay = overlay.resize((iw, ih))
-                        ix = int(edit['x'])
-                        iy = int(edit['y'])
-                        pil_img.paste(overlay, (ix, iy), overlay)
-                    except Exception as e:
-                        print(f"Erro ao inserir imagem: {e}")
+                        font = ImageFont.truetype(font_path, font_size) if font_path and os.path.exists(font_path) else ImageFont.load_default()
+                    except:
+                        font = ImageFont.load_default()
+
+                    # Desenha o contorno (stroke simulado com offset) e o texto principal com emojis
+                    if border_width > 0:
+                        for adj_x in range(-border_width, border_width + 1):
+                            for adj_y in range(-border_width, border_width + 1):
+                                if adj_x != 0 or adj_y != 0:
+                                    pilmoji.text((int(x + adj_x), int(y + adj_y)), text, font=font, fill=border_color)
+                    
+                    pilmoji.text((int(x), int(y)), text, font=font, fill=text_color)
+
+                elif edit['type'] == 'image':
+                    # Procura as imagens carregadas e mapeia pelo índice correto da edição de imagem
+                    uploaded_files = list(uploaded_imgs.keys()) if 'uploaded_imgs' in locals() and uploaded_imgs else []
+                    if uploaded_files:
+                        image_edits_list = [e for e in EDITS_DATA if e.get('type') == 'image']
+                        img_idx = image_edits_list.index(edit) if edit in image_edits_list else 0
+                        img_filename = uploaded_files[img_idx] if img_idx < len(uploaded_files) else uploaded_files[0]
+                        
+                        try:
+                            overlay = Image.open(img_filename).convert("RGBA")
+                            iw = int(edit.get('width', 200))
+                            ih = int(edit.get('height', 200))
+                            overlay = overlay.resize((iw, ih))
+                            ix = int(edit['x'])
+                            iy = int(edit['y'])
+                            pil_img.paste(overlay, (ix, iy), overlay)
+                        except Exception as e:
+                            print(f"Erro ao inserir imagem: {e}")
 
         # Retorna o frame processado do PIL de volta para o formato do OpenCV (BGR)
         frame = cv2.cvtColor(np.array(pil_img), cv2.COLOR_RGB2BGR)
@@ -255,7 +256,7 @@ files.download(final_file)
           <ol className="list-decimal list-inside space-y-1 text-gray-300">
             <li>Baixe o Notebook atualizado ou copie o script.</li>
             <li>No Colab, ao rodar, ele detectará se há imagens e pedirá o upload delas automaticamente.</li>
-            <li>Os textos agora usam PIL (suporte completo a acentos e contornos perfeitos!).</li>
+            <li>Os textos agora usam PIL + Pilmoji (suporte a acentos, emojis e contornos perfeitos!).</li>
           </ol>
         </div>
 
