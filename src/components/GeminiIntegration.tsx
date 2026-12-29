@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { VideoEdit, VideoAdjustments } from '../types';
-import { Copy, ExternalLink, CheckCircle, AlertCircle } from 'lucide-react';
+import { Copy, ExternalLink, CheckCircle, AlertCircle, Wand2 } from 'lucide-react';
 
 interface Props {
   onImport: (edits: VideoEdit[], adjustments?: VideoAdjustments) => void;
@@ -43,7 +43,8 @@ Retorne APENAS um JSON válido com a seguinte estrutura:
   "videoAdjustments": {
     "brightness": 100,
     "contrast": 100,
-    "saturation": 100
+    "saturation": 100,
+    "sharpness": 100
   }
 }
 
@@ -57,11 +58,29 @@ Certifique-se de que os tempos (startTime e endTime) estão em segundos. Não in
 
   const handleImport = () => {
     try {
-      const parsed = JSON.parse(jsonInput);
+      // Remove cercas de Markdown caso o Gemini inclua ```json ... ```
+      const cleaned = jsonInput
+        .trim()
+        .replace(/^```(?:json)?\s*/i, '')
+        .replace(/\s*```$/i, '')
+        .trim();
+
+      const parsed = JSON.parse(cleaned);
       if (!parsed.edits || !Array.isArray(parsed.edits)) {
         throw new Error('O JSON deve conter um array "edits".');
       }
-      onImport(parsed.edits, parsed.videoAdjustments);
+
+      const rawAdj = parsed.videoAdjustments;
+      const normalizedAdjustments: VideoAdjustments | undefined = rawAdj
+        ? {
+            brightness: typeof rawAdj.brightness === 'number' ? rawAdj.brightness : 100,
+            contrast: typeof rawAdj.contrast === 'number' ? rawAdj.contrast : 100,
+            saturation: typeof rawAdj.saturation === 'number' ? rawAdj.saturation : 100,
+            sharpness: typeof rawAdj.sharpness === 'number' ? rawAdj.sharpness : 100,
+          }
+        : undefined;
+
+      onImport(parsed.edits, normalizedAdjustments);
     } catch (err: any) {
       setError(err.message || 'JSON inválido. Verifique a formatação.');
     }
@@ -69,9 +88,9 @@ Certifique-se de que os tempos (startTime e endTime) estão em segundos. Não in
 
   return (
     <div className="max-w-4xl mx-auto mt-8">
-      <div className="bg-[#212121] rounded-xl p-8 shadow-lg">
+      <div className="bg-[#212121] rounded-xl p-8 shadow-lg border border-[#3d3d3d]">
         <h2 className="text-2xl font-bold mb-6 flex items-center gap-2">
-          <i className="fa-solid fa-wand-magic-sparkles text-[#ff0000]"></i>
+          <Wand2 className="w-6 h-6 text-[#ff0000]" />
           Análise com Gemini
         </h2>
 
@@ -80,13 +99,13 @@ Certifique-se de que os tempos (startTime e endTime) estão em segundos. Não in
           <div className="space-y-4">
             <h3 className="text-lg font-medium text-gray-300">1. Copie o Prompt</h3>
             <p className="text-sm text-gray-400">
-              Copie o texto abaixo e cole no Google Gemini junto com o upload do seu vídeo.
+              Copie o texto abaixo e cole no Google Gemini junto com o upload do seu vídeo (sem precisar de API paga).
             </p>
             <div className="relative">
               <textarea
                 readOnly
                 value={promptText}
-                className="w-full h-48 bg-[#0f0f0f] border border-[#3d3d3d] rounded-lg p-4 text-sm font-mono text-gray-300 resize-none focus:outline-none"
+                className="w-full h-56 bg-[#0f0f0f] border border-[#3d3d3d] rounded-lg p-4 text-sm font-mono text-gray-300 resize-none focus:outline-none"
               />
               <button
                 onClick={handleCopy}
@@ -119,12 +138,12 @@ Certifique-se de que os tempos (startTime e endTime) estão em segundos. Não in
                 setError('');
               }}
               placeholder='{"edits": [...]}'
-              className="w-full h-48 bg-[#0f0f0f] border border-[#3d3d3d] rounded-lg p-4 text-sm font-mono text-gray-300 resize-none focus:outline-none focus:border-[#ff0000]"
+              className="w-full h-56 bg-[#0f0f0f] border border-[#3d3d3d] rounded-lg p-4 text-sm font-mono text-gray-300 resize-none focus:outline-none focus:border-[#ff0000]"
             />
             {error && (
               <div className="flex items-center gap-2 text-red-500 text-sm">
-                <AlertCircle className="w-4 h-4" />
-                {error}
+                <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                <span>{error}</span>
               </div>
             )}
             <div className="flex gap-4">

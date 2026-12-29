@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Upload } from 'lucide-react';
+import { Upload, AlertCircle } from 'lucide-react';
 
 interface Props {
   onUpload: (file: File) => void;
@@ -7,13 +7,15 @@ interface Props {
 
 export default function VideoUploader({ onUpload }: Props) {
   const [isDragging, setIsDragging] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFile = (file: File) => {
     if (file && file.type.startsWith('video/')) {
+      setError(null);
       onUpload(file);
     } else {
-      alert('Por favor, envie um arquivo de vídeo válido.');
+      setError('Por favor, envie um arquivo de vídeo válido (MP4, WebM ou OGG).');
     }
   };
 
@@ -30,7 +32,7 @@ export default function VideoUploader({ onUpload }: Props) {
       <div className="text-center mb-8">
         <h2 className="text-3xl font-bold mb-4">Melhore seus vídeos para o YouTube</h2>
         <p className="text-gray-400">
-          Faça o upload do seu vídeo para começar. Nós ajudaremos você a adicionar elementos atrativos nos momentos mais "sem graça" para garantir que qualquer thumbnail automática seja clicável.
+          Faça o upload do seu vídeo para começar. Adicione textos, imagens e ajustes de cor nos momentos mais estratégicos para deixar suas thumbnails automáticas mais clicáveis.
         </p>
       </div>
 
@@ -51,7 +53,10 @@ export default function VideoUploader({ onUpload }: Props) {
         </div>
         <h3 className="text-xl font-medium mb-2">Arraste e solte o vídeo aqui</h3>
         <p className="text-gray-400 mb-6">ou clique para selecionar do seu computador</p>
-        <button className="bg-[#ff0000] hover:bg-[#cc0000] text-white px-6 py-2 rounded-md font-medium transition-colors">
+        <button
+          type="button"
+          className="bg-[#ff0000] hover:bg-[#cc0000] text-white px-6 py-2 rounded-md font-medium transition-colors"
+        >
           Selecionar Arquivo
         </button>
         <input
@@ -66,6 +71,13 @@ export default function VideoUploader({ onUpload }: Props) {
           }}
         />
       </div>
+
+      {error && (
+        <div className="mt-4 flex items-center gap-2 text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg p-3 text-sm">
+          <AlertCircle className="w-4 h-4 flex-shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
     </div>
   );
 }

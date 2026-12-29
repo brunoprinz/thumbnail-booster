@@ -10,6 +10,7 @@ export interface VideoEdit {
   content?: string; // For text
   description?: string; // For image placeholder
   imageUrl?: string; // For uploaded image
+  imageFileName?: string; // Original filename hint for Colab upload matching
   style?: {
     fontSize?: number;
     color?: string;
@@ -20,10 +21,13 @@ export interface VideoEdit {
 }
 
 export interface VideoAdjustments {
-  brightness: number;
-  contrast: number;
-  saturation: number;
+  brightness: number; // 0-200, default 100
+  contrast: number;   // 0-200, default 100
+  saturation: number; // 0-200, default 100
+  sharpness: number;  // 0-200, default 100 (>100 nítido, <100 suave)
 }
+
+export type ColabSpeedPreset = 'medium' | 'fast' | 'ultrafast';
 
 export interface ProjectState {
   videoFile: File | null;
